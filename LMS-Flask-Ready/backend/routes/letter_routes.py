@@ -121,11 +121,11 @@ def fetch_letter_by_id(cursor, letter_id: int):
 
 
 def admin_can_access_letter(letter: dict) -> bool:
-    """Checks if logged-in admin can see/manage this letter."""
-    dept = get_admin_dept_filter()
+    """Only the assigned receiver admin (or matching dept for old letters) can access."""
     r_id = (letter.get("receiver_id") or "").strip()
     if r_id:
-        return r_id == g.user["id"] or dept is None
+        return r_id == g.user["id"]
+    dept = get_admin_dept_filter()
     if dept:
         return letter.get("department") == dept
     return True
@@ -179,7 +179,9 @@ def dashboard():
                         COALESCE(SUM(CASE WHEN status = 'APPROVED' THEN 1 ELSE 0 END), 0) AS approvedLetters,
                         COALESCE(SUM(CASE WHEN status = 'REJECTED' THEN 1 ELSE 0 END), 0) AS rejectedLetters
                     FROM letters
-                    """
+                    WHERE (receiver_id = %s OR COALESCE(receiver_id, '') = '')
+                    """,
+                    (g.user["id"],),
                 )
         else:
             cursor.execute(
@@ -237,10 +239,12 @@ def list_letters():
                     SELECT l.*, u.name AS student_name, u.register_number, u.department
                     FROM letters l
                     JOIN users u ON l.user_id = u.id
+                    WHERE (l.receiver_id = %s OR COALESCE(l.receiver_id, '') = '')
                     ORDER BY
                         CASE WHEN l.status = 'PENDING' AND l.priority = 'URGENT' THEN 0 ELSE 1 END,
                         l.id DESC
-                    """
+                    """,
+                    (g.user["id"],),
                 )
         else:
             cursor.execute(
@@ -572,9 +576,11 @@ def notifications():
                     FROM letters l
                     JOIN users u ON l.user_id = u.id
                     WHERE l.status = 'PENDING'
+                      AND (l.receiver_id = %s OR COALESCE(l.receiver_id, '') = '')
                     ORDER BY CASE WHEN l.priority = 'URGENT' THEN 0 ELSE 1 END, l.id DESC
                     LIMIT 8
-                    """
+                    """,
+                    (g.user["id"],),
                 )
         else:
             cursor.execute(
@@ -625,6 +631,9 @@ def reports():
     if dept:
         where_clauses.append("(l.receiver_id = %s OR (COALESCE(l.receiver_id, '') = '' AND u.department = %s))")
         params.extend([g.user["id"], dept])
+    else:
+        where_clauses.append("(l.receiver_id = %s OR COALESCE(l.receiver_id, '') = '')")
+        params.append(g.user["id"])
 
     where_sql = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
     month_expr = "SUBSTR(l.letter_date, 1, 7)" if is_sqlite() else "DATE_FORMAT(l.letter_date, '%Y-%m')"
