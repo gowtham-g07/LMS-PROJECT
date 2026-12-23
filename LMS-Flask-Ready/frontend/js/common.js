@@ -187,12 +187,20 @@ const LMS = {
   },
 
   statCards(d) {
-    const c = (i, t, v) => '<div class="card"><div class="ic">' + i + '</div><h3>' + t + '</h3><h2>' + v + '</h2></div>';
-    return '<div class="cards">' +
-      c('✉️', 'Total', d.totalLetters) +
-      c('⏳', 'Pending', d.pendingLetters) +
-      c('✅', 'Approved', d.approvedLetters) +
-      c('❌', 'Rejected', d.rejectedLetters) +
+    const c = (icon, cls, title, val, note) =>
+      '<div class="stat-card">' +
+        '<div class="stat-top">' +
+          '<span class="stat-label">' + title + '</span>' +
+          '<span class="stat-ic ' + cls + '">' + icon + '</span>' +
+        '</div>' +
+        '<div class="stat-val">' + val + '</div>' +
+        '<div class="stat-note">' + note + '</div>' +
+      '</div>';
+    return '<div class="stat-grid">' +
+      c('✉️', 'ic-green', 'Total Letters', d.totalLetters, 'All assigned requests') +
+      c('⏳', 'ic-amber', 'Pending Letters', d.pendingLetters, 'Requires review') +
+      c('✅', 'ic-teal', 'Approved Letters', d.approvedLetters, 'Processed &amp; QR verified') +
+      c('❌', 'ic-red', 'Rejected Letters', d.rejectedLetters, 'Returned with remark') +
       '</div>';
   },
 

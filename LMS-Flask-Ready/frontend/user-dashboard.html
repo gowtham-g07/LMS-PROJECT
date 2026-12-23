@@ -1,35 +1,57 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport"
-            content="width=device-width, initial-scale=1, viewport-fit=cover">
-        <title>Dashboard - Letter Management System</title>
-        <link rel="icon"
-            href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
-        <link rel="stylesheet" href="css/style.css">
-    </head>
-    <body>
-        <div id="nav"></div>
-        <main>
-            <h1 id="welcome">Welcome</h1>
-            <p class="sub">Manage your letters quickly and easily.</p>
-            <div id="stats"></div><div class="msg" id="m"></div>
-            <div class="cards">
-                <a class="card go" href="create-letter.html"><div
-                        class="ic">✏️</div><h3>Create Letter</h3><p>Create a new
-                        letter request.</p></a>
-                <a class="card go" href="my-letters.html"><div
-                        class="ic">📂</div><h3>My Letters</h3><p>View your
-                        submitted letters.</p></a>
-                <a class="card go" href="user-profile.html"><div
-                        class="ic">👤</div><h3>Profile</h3><p>Your account
-                        details.</p></a>
-            </div>
-        </main>
-        <script src="js/common.js"></script>
-        <script>
-LMS.dashboard('STUDENT');
-</script>
-    </body>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Student Dashboard - Letter Management System</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="nav"></div>
+  <main class="dash-main">
+    <div class="dash-head">
+      <div>
+        <h1 id="welcome">Welcome</h1>
+        <p class="sub">Track your submitted letters, approvals, and status updates.</p>
+      </div>
+      <div class="dash-actions">
+        <a class="btn-primary" href="create-letter.html">➕ Create Letter</a>
+        <a class="btn-outline" href="my-letters.html">📄 My Letters</a>
+      </div>
+    </div>
+
+    <div class="msg" id="m"></div>
+    <div id="stats"></div>
+
+    <h3 class="sec-title">Quick Actions</h3>
+    <div class="cards action-grid">
+      <a class="card go action-card" href="create-letter.html">
+        <div class="ic-wrap ic-green">✍️</div>
+        <div>
+          <h3>Create Letter</h3>
+          <p>Submit a new leave, bonafide, or request letter.</p>
+        </div>
+      </a>
+      <a class="card go action-card" href="my-letters.html">
+        <div class="ic-wrap ic-blue">📂</div>
+        <div>
+          <h3>My Letters</h3>
+          <p>Check status, remarks, and download QR letters.</p>
+        </div>
+      </a>
+      <a class="card go action-card" href="user-profile.html">
+        <div class="ic-wrap ic-teal">👤</div>
+        <div>
+          <h3>Profile</h3>
+          <p>View or update your student details.</p>
+        </div>
+      </a>
+    </div>
+  </main>
+  <script src="js/common.js"></script>
+  <script>
+    LMS.dashboard('STUDENT');
+  </script>
+</body>
 </html>
