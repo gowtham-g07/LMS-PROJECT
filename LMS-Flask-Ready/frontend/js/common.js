@@ -22,17 +22,6 @@ function msg(t, k, duration = 15000) {
   }
 }
 
-const NAV = {
-  STUDENT: [['user-dashboard.html', 'Dashboard'], ['create-letter.html', 'Create Letter'], ['my-letters.html', 'My Letters'], ['user-profile.html', 'Profile']],
-  ADMIN: [['admin-dashboard.html', 'Dashboard'], ['view-letter.html', 'View Letters'], ['students.html', 'Students'], ['report.html', 'Reports'], ['admin-profile.html', 'Profile']]
-};
-const ACTIVE = {
-  'user-letter-details.html': 'my-letters.html',
-  'letter-details.html': 'view-letter.html',
-  'edit-profile.html': 'user-profile.html',
-  'admin-edit-profile.html': 'admin-profile.html'
-};
-
 const LMS = {
   user() { try { return JSON.parse(localStorage.getItem('lmsUser')); } catch (e) { return null; } },
   token() { return localStorage.getItem('lmsToken'); },
@@ -89,10 +78,9 @@ const LMS = {
       location.href = role === 'ADMIN' ? 'admin-login.html' : 'user-login.html';
       return null;
     }
-    const file = location.pathname.split('/').pop() || '';
-    const active = ACTIVE[file] || file;
-    $('#nav').innerHTML = '<nav><b>✉ LMS</b>' +
-      NAV[role].map(([h, t]) => '<a href="' + h + '"' + (h === active ? ' class="on"' : '') + '>' + t + '</a>').join('') +
+    const home = role === 'ADMIN' ? 'admin-dashboard.html' : 'user-dashboard.html';
+    $('#nav').innerHTML = '<nav>' +
+      '<a href="' + home + '" style="color:#fff;font-size:18px;font-weight:700;padding:0;margin-right:12px;background:transparent;">✉ LMS</a>' +
       '<span class="sp"></span>' +
       '<span id="liveClock" style="font-size:12.5px;font-weight:700;padding:5px 12px;border-radius:999px;background:#052E16;color:#ECFDF5;border:1.5px solid #16A34A;letter-spacing:0.2px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,0.25)"></span>' +
       '<a href="#" id="notifBtn">🔔 <span id="notifCnt">0</span></a><a href="#" id="logout">Logout</a></nav>';
