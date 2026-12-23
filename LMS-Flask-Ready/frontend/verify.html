@@ -1,22 +1,24 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Verify Letter - Letter Management System</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
-<link rel="stylesheet" href="css/style.css?v=4">
-</head>
-<body>
-<main>
-  <div class="box" style="margin-top:60px;text-align:center">
-    <h1 style="margin-top:0">Letter Verification</h1>
-    <div id="res">Checking certificate...</div>
-    <br><a href="index.html"><button>Go to Home</button></a>
-  </div>
-</main>
-<script src="js/common.js?v=4"></script>
-<script>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Verify Letter - Letter Management System</title>
+    <link rel="icon"
+      href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+    <link rel="stylesheet" href="css/style.css?v=4">
+  </head>
+  <body>
+    <main>
+      <div class="box" style="margin-top:60px;text-align:center">
+        <h1 style="margin-top:0">Letter Verification</h1>
+        <div id="res">Checking certificate...</div>
+        <br><a href="index.html"><button>Go to Home</button></a>
+      </div>
+    </main>
+    <script src="js/common.js?v=4"></script>
+    <script>
 const code = param('code');
 if (!code) {
   $('#res').innerHTML = '<div class="msg err" style="display:block">Missing verification code.</div>';
@@ -36,12 +38,14 @@ if (!code) {
         '<p><b>Department:</b> ' + esc(l.department) + '</p>' +
         '<p><b>Letter Type:</b> ' + esc(l.letterType) + '</p>' +
         '<p><b>Subject:</b> ' + esc(l.subject) + '</p>' +
-        '<p><b>Date:</b> ' + esc(l.letterDate) + '</p>';
+        '<p><b>Date:</b> ' + esc(l.letterDate) + '</p>' +
+        '<p><b>Approved By:</b> ' + esc(l.approvedBy || 'Admin') + '</p>' +
+        (l.approvedAt ? '<p><b>Approved On:</b> ' + esc(l.approvedAt) + '</p>' : '');
     })
     .catch(() => {
       $('#res').innerHTML = '<div class="msg err" style="display:block">Unable to reach server.</div>';
     });
 }
 </script>
-</body>
+  </body>
 </html>

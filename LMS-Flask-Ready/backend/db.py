@@ -111,11 +111,14 @@ def init_db():
                 user_id VARCHAR(20) NOT NULL,
                 letter_type VARCHAR(60) NOT NULL,
                 receiver VARCHAR(100) NOT NULL,
+                receiver_id VARCHAR(20) DEFAULT '',
                 subject VARCHAR(200) NOT NULL,
                 content TEXT NOT NULL,
                 letter_date VARCHAR(20) NOT NULL,
                 status VARCHAR(20) DEFAULT 'PENDING',
                 admin_remark TEXT,
+                approved_by VARCHAR(100) DEFAULT '',
+                approved_at VARCHAR(40) DEFAULT '',
                 attachment VARCHAR(255) DEFAULT '',
                 verify_code VARCHAR(60) DEFAULT '',
                 priority VARCHAR(20) DEFAULT 'NORMAL',
@@ -129,6 +132,9 @@ def init_db():
             ("verify_code", "VARCHAR(60) DEFAULT ''"),
             ("attachment", "VARCHAR(255) DEFAULT ''"),
             ("priority", "VARCHAR(20) DEFAULT 'NORMAL'"),
+            ("approved_by", "VARCHAR(100) DEFAULT ''"),
+            ("approved_at", "VARCHAR(40) DEFAULT ''"),
+            ("receiver_id", "VARCHAR(20) DEFAULT ''"),
         ]:
             try:
                 cursor.execute(f"ALTER TABLE letters ADD COLUMN {col_name} {col_def}")

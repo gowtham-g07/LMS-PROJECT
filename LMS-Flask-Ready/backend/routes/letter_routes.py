@@ -2,7 +2,7 @@ import os
 import re
 import socket
 import uuid
-from datetime import date
+from datetime import date, datetime
 from flask import Blueprint, request, jsonify, g, send_from_directory
 from werkzeug.utils import secure_filename
 from db import get_db_connection, is_sqlite
@@ -18,6 +18,14 @@ ALLOWED_EXT = {"pdf", "png", "jpg", "jpeg"}
 
 def clean(val, max_len: int) -> str:
     return str("" if val is None else val).strip()[:max_len]
+
+
+def get_admin_dept_filter():
+    """Returns department name if admin is department-scoped, else None (super admin)."""
+    dept = (g.user.get("department") or "").strip()
+    if dept and dept.lower() not in ("administration", "all", "super admin"):
+        return dept
+    return None
 
 
 def serialize_letter(row: dict) -> dict:
@@ -53,12 +61,15 @@ def serialize_letter(row: dict) -> dict:
         "department": row.get("department", ""),
         "letterType": row["letter_type"],
         "receiver": row["receiver"],
+        "receiverId": row.get("receiver_id") or "",
         "subject": row["subject"],
         "content": row["content"],
         "letterDate": str(letter_date),
         "priority": (row.get("priority") or "NORMAL").upper(),
         "status": row["status"],
         "adminRemark": row["admin_remark"] or "",
+        "approvedBy": row.get("approved_by") or "",
+        "approvedAt": row.get("approved_at") or "",
         "attachment": row.get("attachment") or "",
         "verifyCode": v_code,
         "qrSvg": qr_svg,
@@ -70,6 +81,7 @@ def serialize_letter(row: dict) -> dict:
 def validate_letter_payload(body: dict):
     letter_type = clean(body.get("letterType"), 40)
     receiver = clean(body.get("receiver"), 60)
+    receiver_id = clean(body.get("receiverId"), 20)
     subject = clean(body.get("subject"), 150)
     content = clean(body.get("content"), 3000)
     letter_date = clean(body.get("letterDate"), 10) or date.today().isoformat()
@@ -86,6 +98,7 @@ def validate_letter_payload(body: dict):
     return {
         "letter_type": letter_type,
         "receiver": receiver,
+        "receiver_id": receiver_id,
         "subject": subject,
         "content": content,
         "letter_date": letter_date,
@@ -107,6 +120,33 @@ def fetch_letter_by_id(cursor, letter_id: int):
     return cursor.fetchone()
 
 
+def admin_can_access_letter(letter: dict) -> bool:
+    """Checks if logged-in admin can see/manage this letter."""
+    dept = get_admin_dept_filter()
+    r_id = (letter.get("receiver_id") or "").strip()
+    if r_id:
+        return r_id == g.user["id"] or dept is None
+    if dept:
+        return letter.get("department") == dept
+    return True
+
+
+@letter_bp.get("/admins")
+@login_required
+def list_admins():
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT id, name, department FROM users WHERE role = 'ADMIN' ORDER BY name ASC"
+        )
+        rows = cursor.fetchall()
+        cursor.close()
+    finally:
+        conn.close()
+    return jsonify(rows), 200
+
+
 @letter_bp.get("/dashboard")
 @login_required
 def dashboard():
@@ -115,16 +155,32 @@ def dashboard():
     try:
         cursor = conn.cursor(dictionary=True)
         if is_admin:
-            cursor.execute(
-                """
-                SELECT
-                    COUNT(*) AS totalLetters,
-                    COALESCE(SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END), 0) AS pendingLetters,
-                    COALESCE(SUM(CASE WHEN status = 'APPROVED' THEN 1 ELSE 0 END), 0) AS approvedLetters,
-                    COALESCE(SUM(CASE WHEN status = 'REJECTED' THEN 1 ELSE 0 END), 0) AS rejectedLetters
-                FROM letters
-                """
-            )
+            dept = get_admin_dept_filter()
+            if dept:
+                cursor.execute(
+                    """
+                    SELECT
+                        COUNT(*) AS totalLetters,
+                        COALESCE(SUM(CASE WHEN l.status = 'PENDING' THEN 1 ELSE 0 END), 0) AS pendingLetters,
+                        COALESCE(SUM(CASE WHEN l.status = 'APPROVED' THEN 1 ELSE 0 END), 0) AS approvedLetters,
+                        COALESCE(SUM(CASE WHEN l.status = 'REJECTED' THEN 1 ELSE 0 END), 0) AS rejectedLetters
+                    FROM letters l
+                    JOIN users u ON l.user_id = u.id
+                    WHERE (l.receiver_id = %s OR (COALESCE(l.receiver_id, '') = '' AND u.department = %s))
+                    """,
+                    (g.user["id"], dept),
+                )
+            else:
+                cursor.execute(
+                    """
+                    SELECT
+                        COUNT(*) AS totalLetters,
+                        COALESCE(SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END), 0) AS pendingLetters,
+                        COALESCE(SUM(CASE WHEN status = 'APPROVED' THEN 1 ELSE 0 END), 0) AS approvedLetters,
+                        COALESCE(SUM(CASE WHEN status = 'REJECTED' THEN 1 ELSE 0 END), 0) AS rejectedLetters
+                    FROM letters
+                    """
+                )
         else:
             cursor.execute(
                 """
@@ -161,16 +217,31 @@ def list_letters():
     try:
         cursor = conn.cursor(dictionary=True)
         if is_admin:
-            cursor.execute(
-                """
-                SELECT l.*, u.name AS student_name, u.register_number, u.department
-                FROM letters l
-                JOIN users u ON l.user_id = u.id
-                ORDER BY
-                    CASE WHEN l.status = 'PENDING' AND l.priority = 'URGENT' THEN 0 ELSE 1 END,
-                    l.id DESC
-                """
-            )
+            dept = get_admin_dept_filter()
+            if dept:
+                cursor.execute(
+                    """
+                    SELECT l.*, u.name AS student_name, u.register_number, u.department
+                    FROM letters l
+                    JOIN users u ON l.user_id = u.id
+                    WHERE (l.receiver_id = %s OR (COALESCE(l.receiver_id, '') = '' AND u.department = %s))
+                    ORDER BY
+                        CASE WHEN l.status = 'PENDING' AND l.priority = 'URGENT' THEN 0 ELSE 1 END,
+                        l.id DESC
+                    """,
+                    (g.user["id"], dept),
+                )
+            else:
+                cursor.execute(
+                    """
+                    SELECT l.*, u.name AS student_name, u.register_number, u.department
+                    FROM letters l
+                    JOIN users u ON l.user_id = u.id
+                    ORDER BY
+                        CASE WHEN l.status = 'PENDING' AND l.priority = 'URGENT' THEN 0 ELSE 1 END,
+                        l.id DESC
+                    """
+                )
         else:
             cursor.execute(
                 """
@@ -206,13 +277,14 @@ def create_letter():
         cursor = conn.cursor(dictionary=True)
         cursor.execute(
             """
-            INSERT INTO letters (user_id, letter_type, receiver, subject, content, letter_date, status, admin_remark, attachment, verify_code, priority)
-            VALUES (%s, %s, %s, %s, %s, %s, 'PENDING', '', %s, '', %s)
+            INSERT INTO letters (user_id, letter_type, receiver, receiver_id, subject, content, letter_date, status, admin_remark, approved_by, approved_at, attachment, verify_code, priority)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, 'PENDING', '', '', '', %s, '', %s)
             """,
             (
                 g.user["id"],
                 data["letter_type"],
                 data["receiver"],
+                data["receiver_id"],
                 data["subject"],
                 data["content"],
                 data["letter_date"],
@@ -245,6 +317,9 @@ def get_letter(letter_id: int):
     if not letter or (not is_admin and letter["user_id"] != g.user["id"]):
         return jsonify({"message": "Letter not found"}), 404
 
+    if is_admin and not admin_can_access_letter(letter):
+        return jsonify({"message": "Letter not found"}), 404
+
     return jsonify(serialize_letter(letter)), 200
 
 
@@ -274,12 +349,13 @@ def update_letter(letter_id: int):
         cursor.execute(
             """
             UPDATE letters
-            SET letter_type = %s, receiver = %s, subject = %s, content = %s, letter_date = %s, attachment = %s, priority = %s, updated_at = CURRENT_TIMESTAMP
+            SET letter_type = %s, receiver = %s, receiver_id = %s, subject = %s, content = %s, letter_date = %s, attachment = %s, priority = %s, updated_at = CURRENT_TIMESTAMP
             WHERE id = %s
             """,
             (
                 data["letter_type"],
                 data["receiver"],
+                data["receiver_id"],
                 data["subject"],
                 data["content"],
                 data["letter_date"],
@@ -340,14 +416,22 @@ def update_letter_status(letter_id: int):
         if not letter:
             cursor.close()
             return jsonify({"message": "Letter not found"}), 404
+
+        if not admin_can_access_letter(letter):
+            cursor.close()
+            return jsonify({"message": "Not authorized for this letter"}), 403
+
         if letter["status"] != "PENDING":
             cursor.close()
             return jsonify({"message": "This letter was already processed"}), 400
 
         v_code = f"LMS-{date.today().year}-{letter_id:04d}-{uuid.uuid4().hex[:6].upper()}" if status == "APPROVED" else ""
+        approver_name = g.user.get("name") or g.user.get("email") or "Admin"
+        approved_at = datetime.now().strftime("%Y-%m-%d %I:%M %p") if status == "APPROVED" else ""
+
         cursor.execute(
-            "UPDATE letters SET status = %s, admin_remark = %s, verify_code = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s",
-            (status, remark, v_code, letter_id),
+            "UPDATE letters SET status = %s, admin_remark = %s, approved_by = %s, approved_at = %s, verify_code = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s",
+            (status, remark, approver_name, approved_at, v_code, letter_id),
         )
         conn.commit()
         updated = fetch_letter_by_id(cursor, letter_id)
@@ -361,20 +445,35 @@ def update_letter_status(letter_id: int):
 @letter_bp.get("/students")
 @admin_required
 def list_students():
+    dept = get_admin_dept_filter()
     conn = get_db_connection()
     try:
         cursor = conn.cursor(dictionary=True)
-        cursor.execute(
-            """
-            SELECT u.id, u.name, u.email, u.department, u.register_number, u.phone, u.year,
-                   COUNT(l.id) AS total_letters
-            FROM users u
-            LEFT JOIN letters l ON l.user_id = u.id
-            WHERE u.role = 'STUDENT'
-            GROUP BY u.id, u.name, u.email, u.department, u.register_number, u.phone, u.year
-            ORDER BY u.id ASC
-            """
-        )
+        if dept:
+            cursor.execute(
+                """
+                SELECT u.id, u.name, u.email, u.department, u.register_number, u.phone, u.year,
+                       COUNT(l.id) AS total_letters
+                FROM users u
+                LEFT JOIN letters l ON l.user_id = u.id
+                WHERE u.role = 'STUDENT' AND u.department = %s
+                GROUP BY u.id, u.name, u.email, u.department, u.register_number, u.phone, u.year
+                ORDER BY u.id ASC
+                """,
+                (dept,),
+            )
+        else:
+            cursor.execute(
+                """
+                SELECT u.id, u.name, u.email, u.department, u.register_number, u.phone, u.year,
+                       COUNT(l.id) AS total_letters
+                FROM users u
+                LEFT JOIN letters l ON l.user_id = u.id
+                WHERE u.role = 'STUDENT'
+                GROUP BY u.id, u.name, u.email, u.department, u.register_number, u.phone, u.year
+                ORDER BY u.id ASC
+                """
+            )
         rows = cursor.fetchall()
         cursor.close()
     finally:
@@ -452,16 +551,31 @@ def notifications():
     try:
         cursor = conn.cursor(dictionary=True)
         if is_admin:
-            cursor.execute(
-                """
-                SELECT l.id, l.letter_type, l.subject, l.status, l.priority, u.name AS student_name
-                FROM letters l
-                JOIN users u ON l.user_id = u.id
-                WHERE l.status = 'PENDING'
-                ORDER BY CASE WHEN l.priority = 'URGENT' THEN 0 ELSE 1 END, l.id DESC
-                LIMIT 8
-                """
-            )
+            dept = get_admin_dept_filter()
+            if dept:
+                cursor.execute(
+                    """
+                    SELECT l.id, l.letter_type, l.subject, l.status, l.priority, u.name AS student_name
+                    FROM letters l
+                    JOIN users u ON l.user_id = u.id
+                    WHERE l.status = 'PENDING'
+                      AND (l.receiver_id = %s OR (COALESCE(l.receiver_id, '') = '' AND u.department = %s))
+                    ORDER BY CASE WHEN l.priority = 'URGENT' THEN 0 ELSE 1 END, l.id DESC
+                    LIMIT 8
+                    """,
+                    (g.user["id"], dept),
+                )
+            else:
+                cursor.execute(
+                    """
+                    SELECT l.id, l.letter_type, l.subject, l.status, l.priority, u.name AS student_name
+                    FROM letters l
+                    JOIN users u ON l.user_id = u.id
+                    WHERE l.status = 'PENDING'
+                    ORDER BY CASE WHEN l.priority = 'URGENT' THEN 0 ELSE 1 END, l.id DESC
+                    LIMIT 8
+                    """
+                )
         else:
             cursor.execute(
                 """
@@ -498,18 +612,22 @@ def notifications():
 def reports():
     start_date = clean(request.args.get("from"), 10)
     end_date = clean(request.args.get("to"), 10)
+    dept = get_admin_dept_filter()
 
     where_clauses = []
     params = []
     if start_date and re.match(r"^\d{4}-\d{2}-\d{2}$", start_date):
-        where_clauses.append("letter_date >= %s")
+        where_clauses.append("l.letter_date >= %s")
         params.append(start_date)
     if end_date and re.match(r"^\d{4}-\d{2}-\d{2}$", end_date):
-        where_clauses.append("letter_date <= %s")
+        where_clauses.append("l.letter_date <= %s")
         params.append(end_date)
+    if dept:
+        where_clauses.append("(l.receiver_id = %s OR (COALESCE(l.receiver_id, '') = '' AND u.department = %s))")
+        params.extend([g.user["id"], dept])
 
     where_sql = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
-    month_expr = "SUBSTR(letter_date, 1, 7)" if is_sqlite() else "DATE_FORMAT(letter_date, '%Y-%m')"
+    month_expr = "SUBSTR(l.letter_date, 1, 7)" if is_sqlite() else "DATE_FORMAT(l.letter_date, '%Y-%m')"
 
     conn = get_db_connection()
     try:
@@ -519,10 +637,11 @@ def reports():
             f"""
             SELECT
                 COUNT(*) AS totalLetters,
-                COALESCE(SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END), 0) AS pendingLetters,
-                COALESCE(SUM(CASE WHEN status = 'APPROVED' THEN 1 ELSE 0 END), 0) AS approvedLetters,
-                COALESCE(SUM(CASE WHEN status = 'REJECTED' THEN 1 ELSE 0 END), 0) AS rejectedLetters
-            FROM letters
+                COALESCE(SUM(CASE WHEN l.status = 'PENDING' THEN 1 ELSE 0 END), 0) AS pendingLetters,
+                COALESCE(SUM(CASE WHEN l.status = 'APPROVED' THEN 1 ELSE 0 END), 0) AS approvedLetters,
+                COALESCE(SUM(CASE WHEN l.status = 'REJECTED' THEN 1 ELSE 0 END), 0) AS rejectedLetters
+            FROM letters l
+            JOIN users u ON l.user_id = u.id
             {where_sql}
             """,
             tuple(params),
@@ -534,10 +653,11 @@ def reports():
             SELECT
                 {month_expr} AS month,
                 COUNT(*) AS total,
-                COALESCE(SUM(CASE WHEN status = 'APPROVED' THEN 1 ELSE 0 END), 0) AS approved,
-                COALESCE(SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END), 0) AS pending,
-                COALESCE(SUM(CASE WHEN status = 'REJECTED' THEN 1 ELSE 0 END), 0) AS rejected
-            FROM letters
+                COALESCE(SUM(CASE WHEN l.status = 'APPROVED' THEN 1 ELSE 0 END), 0) AS approved,
+                COALESCE(SUM(CASE WHEN l.status = 'PENDING' THEN 1 ELSE 0 END), 0) AS pending,
+                COALESCE(SUM(CASE WHEN l.status = 'REJECTED' THEN 1 ELSE 0 END), 0) AS rejected
+            FROM letters l
+            JOIN users u ON l.user_id = u.id
             {where_sql}
             GROUP BY {month_expr}
             ORDER BY month ASC
@@ -549,14 +669,15 @@ def reports():
         cursor.execute(
             f"""
             SELECT
-                letter_type AS letterType,
+                l.letter_type AS letterType,
                 COUNT(*) AS total,
-                COALESCE(SUM(CASE WHEN status = 'APPROVED' THEN 1 ELSE 0 END), 0) AS approved,
-                COALESCE(SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END), 0) AS pending,
-                COALESCE(SUM(CASE WHEN status = 'REJECTED' THEN 1 ELSE 0 END), 0) AS rejected
-            FROM letters
+                COALESCE(SUM(CASE WHEN l.status = 'APPROVED' THEN 1 ELSE 0 END), 0) AS approved,
+                COALESCE(SUM(CASE WHEN l.status = 'PENDING' THEN 1 ELSE 0 END), 0) AS pending,
+                COALESCE(SUM(CASE WHEN l.status = 'REJECTED' THEN 1 ELSE 0 END), 0) AS rejected
+            FROM letters l
+            JOIN users u ON l.user_id = u.id
             {where_sql}
-            GROUP BY letter_type
+            GROUP BY l.letter_type
             ORDER BY total DESC
             """,
             tuple(params),

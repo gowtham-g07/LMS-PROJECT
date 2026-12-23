@@ -36,8 +36,11 @@
           <label>Priority</label>
           <select name="priority"><option value="NORMAL">Normal</option><option
               value="URGENT">Urgent (Medical / Same-Day Event)</option></select>
-          <label>Receiver</label><input name="receiver"
-            placeholder="Principal / HOD" required maxlength="60">
+          <label>Receiver (Send To)</label>
+          <select name="receiverId" id="receiverSelect" required>
+            <option value="">Loading admins...</option>
+          </select>
+          <input type="hidden" name="receiver" id="receiverName">
           <label>Subject</label><input name="subject" required maxlength="150">
           <label>Date</label><input type="date" name="letterDate" required>
           <label>Reason</label><textarea name="content" required
@@ -85,15 +88,51 @@ const TPLS = {
   }
 };
 let f, id;
+
+function loadAdmins(selectedId = '', selectedName = '') {
+  return LMS.api('/admins').then(admins => {
+    const sel = $('#receiverSelect');
+    if (!admins.length) {
+      sel.innerHTML = '<option value="">No admins found</option>';
+      return;
+    }
+    sel.innerHTML = '<option value="">-- Select Admin --</option>' +
+      admins.map(a =>
+        `<option value="${esc(a.id)}" data-name="${esc(a.name)}">${esc(a.name)} (${esc(a.department || 'Admin')})</option>`
+      ).join('');
+    if (selectedId) {
+      sel.value = selectedId;
+    } else if (selectedName) {
+      const opt = Array.from(sel.options).find(o => (o.dataset.name || '').toLowerCase().includes(selectedName.toLowerCase()));
+      if (opt) sel.value = opt.value;
+    }
+    sel.onchange = () => {
+      const opt = sel.options[sel.selectedIndex];
+      $('#receiverName').value = opt ? (opt.dataset.name || '') : '';
+    };
+    sel.onchange();
+  }).catch(err => {
+    $('#receiverSelect').innerHTML = '<option value="">Error: ' + esc(err.message || 'Failed to load') + '</option>';
+  });
+}
+
 function fillTpl(k) {
   const t = TPLS[k];
   if (!t || !f) return;
   f.letterType.value = t.type;
   f.priority.value = t.priority;
-  f.receiver.value = t.receiver;
   f.subject.value = t.subject;
   f.content.value = t.content;
+  const sel = $('#receiverSelect');
+  if (sel) {
+    const opt = Array.from(sel.options).find(o => (o.dataset.name || '').toLowerCase().includes(t.receiver.toLowerCase()));
+    if (opt) {
+      sel.value = opt.value;
+      sel.onchange();
+    }
+  }
 }
+
 if (u) {
   f = $('#letterForm');
   id = param('id');
@@ -110,17 +149,24 @@ if (u) {
       }
       f.letterType.value = l.letterType;
       f.priority.value = l.priority || 'NORMAL';
-      f.receiver.value = l.receiver;
+      loadAdmins(l.receiverId, l.receiver);
       f.subject.value = l.subject;
       f.letterDate.value = l.letterDate;
       f.content.value = l.content;
     }).catch(e => msg(e.message));
+  } else {
+    loadAdmins();
   }
   f.onsubmit = async e => {
     e.preventDefault();
     const btn = $('#submitBtn');
     btn.disabled = true;
     const body = Object.fromEntries(new FormData(f));
+    if (!body.receiver) {
+      const sel = $('#receiverSelect');
+      const opt = sel.options[sel.selectedIndex];
+      body.receiver = opt ? (opt.dataset.name || opt.textContent) : 'Admin';
+    }
     try {
       let attachment = '';
       const pf = $('#proofFile');
