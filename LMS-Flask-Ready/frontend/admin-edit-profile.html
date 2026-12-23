@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <title>Edit Profile - Letter Management System</title>
+        <link rel="icon"
+            href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+        <link rel="stylesheet" href="css/style.css?v=4">
+    </head>
+    <body>
+        <div id="nav"></div>
+        <main>
+            <h1>Edit Profile</h1>
+            <p class="sub">Update your profile details or password.</p>
+            <div class="box">
+                <form id="profileForm">
+                    <label>Full Name</label><input name="fullName" required
+                        maxlength="60">
+                    <label>Email (cannot be changed)</label><input name="email"
+                        readonly>
+                    <label>Phone Number</label><input name="phone" required
+                        pattern="[0-9]{10}"
+                        title="Enter a 10 digit phone number">
+                    <label>Department</label><input name="department" required
+                        maxlength="60">
+                    <div class="msg" id="m"></div>
+                    <div class="row"><button>Save Changes</button><button
+                            type="button"
+                            onclick="location.href='admin-profile.html'">Back</button></div>
+                </form>
+            </div>
+
+            <div class="box">
+                <h2
+                    style="margin-top:0;text-align:center;color:var(--ink)">Change
+                    Password</h2>
+                <form id="pwForm">
+                    <label>Current Password</label><input type="password"
+                        name="oldPassword" required>
+                    <label>New Password (min 6 characters)</label><input
+                        type="password" name="newPassword" required
+                        minlength="6">
+                    <button class="full">Update Password</button>
+                </form>
+            </div>
+        </main>
+        <script src="js/common.js?v=4"></script>
+        <script>
+LMS.profileEdit('ADMIN');
+LMS.bindPasswordForm();
+</script>
+    </body>
+</html>

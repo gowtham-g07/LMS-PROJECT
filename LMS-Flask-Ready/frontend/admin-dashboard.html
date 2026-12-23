@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <title>Admin Dashboard - Letter Management System</title>
+        <link rel="icon"
+            href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+        <link rel="stylesheet" href="css/style.css">
+    </head>
+    <body>
+        <div id="nav"></div>
+        <main>
+            <h1 id="welcome">Welcome</h1>
+            <p class="sub">Administrator dashboard.</p>
+            <div id="stats"></div><div class="msg" id="m"></div>
+            <div class="cards">
+                <a class="card go" href="view-letter.html"><div
+                        class="ic">📂</div><h3>View Letters</h3><p>Review and
+                        process requests.</p></a>
+                <a class="card go" href="report.html"><div
+                        class="ic">📊</div><h3>Reports</h3><p>Letter
+                        statistics.</p></a>
+                <a class="card go" href="admin-profile.html"><div
+                        class="ic">👤</div><h3>Profile</h3><p>Your account
+                        details.</p></a>
+            </div>
+        </main>
+        <script src="js/common.js"></script>
+        <script>
+LMS.dashboard('ADMIN');
+</script>
+    </body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <title>Student Sign Up - Letter Management System</title>
+        <link rel="icon"
+            href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+        <link rel="stylesheet" href="css/style.css">
+    </head>
+    <body>
+        <main>
+            <div class="box">
+                <h1 style="margin-top:0">Student Sign Up</h1>
+                <p class="sub">Register a new student account.</p>
+                <form id="registerForm">
+                    <label>Full Name</label><input name="name" required
+                        maxlength="60">
+                    <label>Email</label><input type="email" name="email"
+                        required maxlength="100">
+                    <label>Password (min 6 characters)</label><input
+                        type="password" name="password" required minlength="6">
+                    <label>Register Number</label><input name="registerNumber"
+                        placeholder="e.g. 25BTCB018" required maxlength="30">
+                    <label>Department</label><input name="department"
+                        placeholder="e.g. CSBS / CSE / ECE" required
+                        maxlength="60">
+                    <label>Year</label>
+                    <select name="year"><option>I Year</option><option>II
+                            Year</option><option>III Year</option><option>IV
+                            Year</option></select>
+                    <label>Phone Number</label><input name="phone" required
+                        pattern="[0-9]{10}"
+                        title="Enter a 10 digit phone number">
+                    <div class="msg" id="m"></div>
+                    <button class="full">Create Account</button>
+                </form>
+                <p style="text-align:center"><a href="user-login.html">Already
+                        have an account? Login</a> &middot; <a
+                        href="index.html">Back</a></p>
+            </div>
+        </main>
+        <script src="js/common.js"></script>
+        <script>
+LMS.registerPage();
+</script>
+    </body>
+</html>

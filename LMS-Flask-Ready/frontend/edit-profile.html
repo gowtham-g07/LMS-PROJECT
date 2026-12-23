@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <title>Edit Profile - Letter Management System</title>
+        <link rel="icon"
+            href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+        <link rel="stylesheet" href="css/style.css">
+    </head>
+    <body>
+        <div id="nav"></div>
+        <main>
+            <h1>Edit Profile</h1>
+            <p class="sub">Update your profile details.</p>
+            <div class="box">
+                <form id="profileForm">
+                    <label>Full Name</label><input name="fullName" required
+                        maxlength="60">
+                    <label>Email (cannot be changed)</label><input name="email"
+                        readonly>
+                    <label>Phone Number</label><input name="phone" required
+                        pattern="[0-9]{10}"
+                        title="Enter a 10 digit phone number">
+                    <label>Department</label><input name="department" required
+                        maxlength="60">
+                    <label>Register Number</label><input name="registerNumber"
+                        required maxlength="30">
+                    <label>Year</label><select name="year"><option>I
+                            Year</option><option>II Year</option><option>III
+                            Year</option><option>IV Year</option></select>
+                    <div class="msg" id="m"></div>
+                    <div class="row"><button>Save Changes</button><button
+                            type="button"
+                            onclick="location.href='user-profile.html'">Back</button></div>
+                </form>
+            </div>
+        </main>
+        <script src="js/common.js"></script>
+        <script>
+LMS.profileEdit('STUDENT');
+</script>
+    </body>
+</html>

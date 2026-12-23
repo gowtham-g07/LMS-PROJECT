@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Create Letter - Letter Management System</title>
+    <link rel="icon"
+      href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+    <link rel="stylesheet" href="css/style.css?v=5">
+  </head>
+  <body>
+    <div id="nav"></div>
+    <main>
+      <h1 id="heading">Create Letter</h1>
+      <p class="sub">Choose a quick template or fill in the details below.</p>
+      <div class="box">
+        <label style="margin-top:0">1-Click Quick Templates</label>
+        <div class="row" style="margin-bottom:10px">
+          <button type="button" class="sm" onclick="fillTpl('leave')">Sick
+            Leave</button>
+          <button type="button" class="sm" onclick="fillTpl('od')">Event /
+            Hackathon OD</button>
+          <button type="button" class="sm"
+            onclick="fillTpl('bonafide')">Bonafide</button>
+          <button type="button" class="sm" onclick="fillTpl('fee')">Fee
+            Extension</button>
+        </div>
+        <form id="letterForm">
+          <label>Student</label><input id="student" readonly>
+          <label>Letter Type</label>
+          <select name="letterType"><option>Leave
+              Letter</option><option>Bonafide Letter</option><option>Fee
+              Letter</option><option>OD
+              Letter</option><option>Other</option></select>
+          <label>Priority</label>
+          <select name="priority"><option value="NORMAL">Normal</option><option
+              value="URGENT">Urgent (Medical / Same-Day Event)</option></select>
+          <label>Receiver</label><input name="receiver"
+            placeholder="Principal / HOD" required maxlength="60">
+          <label>Subject</label><input name="subject" required maxlength="150">
+          <label>Date</label><input type="date" name="letterDate" required>
+          <label>Reason</label><textarea name="content" required
+            maxlength="3000"></textarea>
+          <label>Attach Proof (Optional — PDF / JPG / PNG)</label>
+          <input type="file" id="proofFile" accept=".pdf,.png,.jpg,.jpeg">
+          <div class="msg" id="m"></div>
+          <div class="row"><button type="submit" id="submitBtn">Submit
+              Letter</button><button type="button"
+              onclick="location.href='my-letters.html'">Back</button></div>
+        </form>
+      </div>
+    </main>
+    <script src="js/common.js?v=5"></script>
+    <script>
+const u = LMS.guard('STUDENT');
+const TPLS = {
+  leave: {
+    type: 'Leave Letter',
+    priority: 'URGENT',
+    receiver: 'HOD',
+    subject: 'Request for Medical Leave',
+    content: 'Respected Sir/Madam,\n\nI am suffering from fever and have been advised rest by the doctor. Kindly grant me leave for 2 days.\n\nThanking you.'
+  },
+  od: {
+    type: 'OD Letter',
+    priority: 'NORMAL',
+    receiver: 'HOD',
+    subject: 'Request for On-Duty (OD) Permission',
+    content: 'Respected Sir/Madam,\n\nI have been selected to participate in an inter-college technical symposium/hackathon. Kindly grant me On-Duty (OD) permission for the event.\n\nThanking you.'
+  },
+  bonafide: {
+    type: 'Bonafide Letter',
+    priority: 'NORMAL',
+    receiver: 'Principal',
+    subject: 'Request for Bonafide Certificate',
+    content: 'Respected Sir/Madam,\n\nI kindly request you to issue a Bonafide Certificate for scholarship / educational loan verification purposes.\n\nThanking you.'
+  },
+  fee: {
+    type: 'Fee Letter',
+    priority: 'NORMAL',
+    receiver: 'Principal',
+    subject: 'Request for Semester Fee Payment Extension',
+    content: 'Respected Sir/Madam,\n\nDue to unavoidable family circumstances, I kindly request a 15-day extension to pay my semester tuition fees.\n\nThanking you.'
+  }
+};
+let f, id;
+function fillTpl(k) {
+  const t = TPLS[k];
+  if (!t || !f) return;
+  f.letterType.value = t.type;
+  f.priority.value = t.priority;
+  f.receiver.value = t.receiver;
+  f.subject.value = t.subject;
+  f.content.value = t.content;
+}
+if (u) {
+  f = $('#letterForm');
+  id = param('id');
+  $('#student').value = u.name + ' (' + u.registerNumber + ', ' + u.department + ')';
+  f.letterDate.value = new Date().toISOString().slice(0, 10);
+  if (id) {
+    $('#heading').textContent = 'Edit Letter';
+    $('#submitBtn').textContent = 'Save Changes';
+    LMS.api('/letters/' + encodeURIComponent(id)).then(l => {
+      if (l.status !== 'PENDING') {
+        msg('Only pending letters can be edited.');
+        f.querySelectorAll('input,select,textarea,button').forEach(x => x.disabled = true);
+        return;
+      }
+      f.letterType.value = l.letterType;
+      f.priority.value = l.priority || 'NORMAL';
+      f.receiver.value = l.receiver;
+      f.subject.value = l.subject;
+      f.letterDate.value = l.letterDate;
+      f.content.value = l.content;
+    }).catch(e => msg(e.message));
+  }
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const btn = $('#submitBtn');
+    btn.disabled = true;
+    const body = Object.fromEntries(new FormData(f));
+    try {
+      let attachment = '';
+      const pf = $('#proofFile');
+      if (pf && pf.files && pf.files.length) {
+        const fd = new FormData();
+        fd.append('file', pf.files[0]);
+        const upRes = await fetch(API_BASE + '/upload', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + LMS.token() },
+          body: fd
+        });
+        const up = await upRes.json().catch(() => ({}));
+        if (!upRes.ok) throw new Error(up.message || 'File upload failed');
+        attachment = up.filename || '';
+      }
+      body.attachment = attachment;
+
+      await LMS.api(id ? '/letters/' + encodeURIComponent(id) : '/letters', {
+        method: id ? 'PUT' : 'POST',
+        body
+      });
+      const text = id ? 'Letter updated successfully!' : 'Letter submitted successfully!';
+      LMS.flash(text, 'ok', 15000);
+      let sec = 10;
+      msg(text + ' Redirecting to My Letters in ' + sec + 's...', 'ok', 0);
+      const iv = setInterval(() => {
+        sec -= 1;
+        if (sec > 0) {
+          msg(text + ' Redirecting to My Letters in ' + sec + 's...', 'ok', 0);
+        } else {
+          clearInterval(iv);
+          location.href = 'my-letters.html';
+        }
+      }, 1000);
+    } catch (err) {
+      btn.disabled = false;
+      msg(err.message);
+    }
+  };
+}
+</script>
+  </body>
+</html>

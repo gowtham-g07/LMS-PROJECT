@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>My Letters - Letter Management System</title>
+    <link rel="icon"
+      href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+  <body>
+    <div id="nav"></div>
+    <main>
+      <h1>My Letters</h1>
+      <p class="sub">Track all your submitted letters.</p>
+      <div class="box wide">
+        <div class="msg" id="m"></div>
+        <table><thead><tr><th>ID</th><th>Type</th><th>Receiver</th><th>Subject</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="rows"><tr><td
+                colspan="6">Loading...</td></tr></tbody></table>
+        <br><a href="user-dashboard.html"><button>Back</button></a>
+      </div>
+    </main>
+    <script src="js/common.js"></script>
+    <script>
+const u = LMS.guard('STUDENT');
+async function load() {
+  try {
+    const L = await LMS.api('/letters');
+    $('#rows').innerHTML = L.length ? L.map(l => '<tr><td>' + esc(l.id) + '</td><td>' + esc(l.letterType) + '</td><td>' + esc(l.receiver) + '</td><td>' + esc(l.subject) + '</td><td>' + badge(l.status) + '</td><td>' +
+      '<a href="user-letter-details.html?id=' + encodeURIComponent(l.id) + '"><button class="sm">View</button></a>' +
+      (l.status === 'PENDING' ? '<a href="create-letter.html?id=' + encodeURIComponent(l.id) + '"><button class="sm">Edit</button></a><button class="sm red" data-del="' + esc(l.id) + '">Delete</button>' : '') +
+      '</td></tr>').join('') : '<tr><td colspan="6">No letters yet. Create one!</td></tr>';
+  } catch (e) { msg(e.message); }
+}
+document.addEventListener('click', async e => {
+  const id = e.target.dataset && e.target.dataset.del;
+  if (!id || !confirm('Delete letter ' + id + '?')) return;
+  try { await LMS.api('/letters/' + encodeURIComponent(id), { method: 'DELETE' }); load(); } catch (err) { msg(err.message); }
+});
+if (u) load();
+</script>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <title>Admin Login - Letter Management System</title>
+        <link rel="icon"
+            href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+        <link rel="stylesheet" href="css/style.css?v=4">
+    </head>
+    <body>
+        <main>
+            <div class="box">
+                <h1 style="margin-top:0">Admin Login</h1>
+                <p class="sub">Welcome Admin! Please log in to continue.</p>
+                <form id="loginForm" data-role="ADMIN"
+                    data-next="admin-dashboard.html">
+                    <label>Email</label><input type="email" name="email"
+                        required>
+                    <label>Password</label><input type="password"
+                        name="password" required>
+                    <div class="msg" id="m"></div>
+                    <button type="submit" class="full">Login</button>
+                </form>
+                <p class="demo">Demo: admin@lms.com / admin123</p>
+                <p style="text-align:center"><a href="index.html">Back</a></p>
+            </div>
+        </main>
+        <script src="js/common.js?v=4"></script>
+        <script>
+LMS.loginPage();
+</script>
+    </body>
+</html>

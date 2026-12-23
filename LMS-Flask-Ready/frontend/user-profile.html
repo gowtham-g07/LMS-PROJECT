@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <title>Profile - Letter Management System</title>
+        <link rel="icon"
+            href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+        <link rel="stylesheet" href="css/style.css">
+    </head>
+    <body>
+        <div id="nav"></div>
+        <main>
+            <h1>User Profile</h1>
+            <p class="sub">View account information.</p>
+            <div class="box">
+                <div style="text-align:center;font-size:70px">🎓</div>
+                <div class="msg" id="m"></div>
+                <table style="min-width:0"><tbody id="profile"></tbody></table>
+                <div class="row"><a href="edit-profile.html"><button
+                            class="full">Edit Profile</button></a><a
+                        href="user-dashboard.html"><button
+                            class="full">Back</button></a></div>
+            </div>
+        </main>
+        <script src="js/common.js"></script>
+        <script>
+LMS.profileView('STUDENT');
+</script>
+    </body>
+</html>

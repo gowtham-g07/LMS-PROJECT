@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reports - Letter Management System</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+<link rel="stylesheet" href="css/style.css?v=4">
+</head>
+<body>
+<div id="nav"></div>
+<main>
+<h1>Reports</h1>
+<p class="sub">Letter Management Summary &amp; Analytics</p>
+<div class="box wide" style="margin-bottom:16px">
+<div class="bar">
+<div><label style="margin-top:0">From Date</label><input type="date" id="fromDate"></div>
+<div><label style="margin-top:0">To Date</label><input type="date" id="toDate"></div>
+<div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap">
+<button id="applyFilter">Filter</button>
+<button id="resetFilter" style="background:var(--acc2)">Reset</button>
+<button id="exportCsv" type="button">Export CSV (Excel)</button>
+</div>
+</div>
+<div class="msg" id="m"></div>
+</div>
+<div id="stats"></div>
+
+<div class="box wide" id="chartBox" style="display:none">
+<h2 style="margin-top:0;color:var(--ink)">Status Distribution</h2>
+<div id="bars"></div>
+</div>
+
+<div class="box wide">
+<h2 style="margin-top:0;color:var(--ink)">Monthly Report</h2>
+<table><thead><tr><th>Month</th><th>Letters</th><th>Approved</th><th>Pending</th><th>Rejected</th></tr></thead>
+<tbody id="rows"><tr><td colspan="5">Loading...</td></tr></tbody></table>
+</div>
+
+<div class="box wide">
+<h2 style="margin-top:0;color:var(--ink)">By Letter Type</h2>
+<table><thead><tr><th>Letter Type</th><th>Letters</th><th>Approved</th><th>Pending</th><th>Rejected</th></tr></thead>
+<tbody id="typeRows"><tr><td colspan="5">Loading...</td></tr></tbody></table>
+<br><a href="admin-dashboard.html"><button>Back</button></a>
+</div>
+</main>
+<script src="js/common.js?v=4"></script>
+<script>
+const u = LMS.guard('ADMIN');
+const N = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function renderChart(r) {
+  const tot = r.totalLetters || 0;
+  if (!tot) { $('#chartBox').style.display = 'none'; return; }
+  $('#chartBox').style.display = 'block';
+  const items = [
+    ['Approved', r.approvedLetters, '#15803D'],
+    ['Pending', r.pendingLetters, '#D97706'],
+    ['Rejected', r.rejectedLetters, '#DC2626']
+  ];
+  $('#bars').innerHTML = items.map(([label, val, color]) => {
+    const pct = Math.round((val / tot) * 100);
+    return '<div style="margin:12px 0"><div style="display:flex;justify-content:space-between;font-weight:600;margin-bottom:4px"><span>' + label + '</span><span>' + val + ' (' + pct + '%)</span></div>' +
+      '<div style="background:#E2E8E5;border-radius:999px;height:14px;overflow:hidden"><div style="width:' + pct + '%;background:' + color + ';height:100%;border-radius:999px"></div></div></div>';
+  }).join('');
+}
+function loadReport() {
+  const f = $('#fromDate').value, t = $('#toDate').value;
+  const qs = new URLSearchParams();
+  if (f) qs.set('from', f);
+  if (t) qs.set('to', t);
+  const url = '/reports' + (qs.toString() ? '?' + qs.toString() : '');
+  LMS.api(url).then(r => {
+    $('#stats').innerHTML = LMS.statCards(r);
+    renderChart(r);
+    $('#rows').innerHTML = r.monthly.length
+      ? r.monthly.map(m => '<tr><td>' + N[+m.month.slice(5) - 1] + ' ' + m.month.slice(0, 4) + '</td><td>' + m.total + '</td><td>' + m.approved + '</td><td>' + m.pending + '</td><td>' + m.rejected + '</td></tr>').join('')
+      : '<tr><td colspan="5">No data yet.</td></tr>';
+    $('#typeRows').innerHTML = (r.byType && r.byType.length)
+      ? r.byType.map(x => '<tr><td>' + esc(x.letterType) + '</td><td>' + x.total + '</td><td>' + x.approved + '</td><td>' + x.pending + '</td><td>' + x.rejected + '</td></tr>').join('')
+      : '<tr><td colspan="5">No data yet.</td></tr>';
+  }).catch(e => msg(e.message));
+}
+if (u) {
+  $('#applyFilter').onclick = loadReport;
+  $('#resetFilter').onclick = () => { $('#fromDate').value = ''; $('#toDate').value = ''; loadReport(); };
+  $('#exportCsv').onclick = async () => {
+    try {
+      const rows = await LMS.api('/letters');
+      const csv = ['ID,Student,RegisterNo,Department,Type,Receiver,Subject,Date,Status,VerifyCode']
+        .concat(rows.map(r => [r.id, '"' + r.studentName.replace(/"/g, '""') + '"', r.registerNumber, '"' + r.department.replace(/"/g, '""') + '"', r.letterType, r.receiver, '"' + r.subject.replace(/"/g, '""') + '"', r.letterDate, r.status, r.verifyCode].join(',')))
+        .join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = 'LMS_Report.csv';
+      a.click();
+    } catch (e) { msg(e.message); }
+  };
+  loadReport();
+}
+</script>
+</body>
+</html>

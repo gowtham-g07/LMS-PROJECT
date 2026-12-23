@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <title>Students Directory - Letter Management System</title>
+        <link rel="icon"
+            href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+        <link rel="stylesheet" href="css/style.css?v=5">
+    </head>
+    <body>
+        <div id="nav"></div>
+        <main>
+            <h1>Registered Students</h1>
+            <p class="sub">Directory of all enrolled students in the system.</p>
+            <div class="box wide">
+                <div class="msg" id="m"></div>
+                <div class="bar"><input id="q"
+                        placeholder="Search by student name, register number, department or year"></div>
+                <table>
+                    <thead>
+                        <tr><th>ID</th><th>Name</th><th>Register
+                                No</th><th>Department</th><th>Year</th><th>Email</th><th>Phone</th><th>Letters</th></tr>
+                    </thead>
+                    <tbody id="rows"><tr><td
+                                colspan="8">Loading...</td></tr></tbody>
+                </table>
+                <br><a href="admin-dashboard.html"><button>Back</button></a>
+            </div>
+        </main>
+        <script src="js/common.js?v=5"></script>
+        <script>
+const u = LMS.guard('ADMIN');
+let all = [];
+function draw() {
+  const q = $('#q').value.toLowerCase();
+  const f = all.filter(s => !q || (s.id + s.name + s.registerNumber + s.department + s.year + s.email + s.phone).toLowerCase().includes(q));
+  $('#rows').innerHTML = f.length ? f.map(s =>
+    '<tr><td><b>' + esc(s.id) + '</b></td>' +
+    '<td>' + esc(s.name) + '</td>' +
+    '<td>' + esc(s.registerNumber) + '</td>' +
+    '<td>' + esc(s.department) + '</td>' +
+    '<td>' + esc(s.year) + '</td>' +
+    '<td>' + esc(s.email) + '</td>' +
+    '<td>' + esc(s.phone) + '</td>' +
+    '<td>' + s.totalLetters + '</td></tr>'
+  ).join('') : '<tr><td colspan="8">No students found.</td></tr>';
+}
+if (u) {
+  $('#q').oninput = draw;
+  LMS.api('/students').then(d => { all = d; draw(); }).catch(e => msg(e.message));
+}
+</script>
+    </body>
+</html>

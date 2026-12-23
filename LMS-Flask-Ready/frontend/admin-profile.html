@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admin Profile - Letter Management System</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+<link rel="stylesheet" href="css/style.css?v=4">
+</head>
+<body>
+<div id="nav"></div>
+<main>
+<h1>Admin Profile</h1>
+<p class="sub">View account information &amp; create new admin accounts.</p>
+<div class="box">
+<div style="text-align:center;font-size:70px">🛡️</div>
+<div class="msg" id="m"></div>
+<table style="min-width:0"><tbody id="profile"></tbody></table>
+<div class="row"><a href="admin-edit-profile.html"><button class="full">Edit Profile</button></a><a href="admin-dashboard.html"><button class="full">Back</button></a></div>
+</div>
+
+<div class="box" id="create-admin">
+<h2 style="margin-top:0;text-align:center;color:var(--ink)">Create New Admin ID</h2>
+<form id="newAdminForm">
+<label>Admin Name</label><input name="name" required maxlength="60" placeholder="Dr. / Prof. Name">
+<label>Admin Email</label><input type="email" name="email" required maxlength="100" placeholder="admin2@college.edu">
+<label>Password (min 6 chars)</label><input type="password" name="password" required minlength="6">
+<label>Department</label><input name="department" value="Administration" required maxlength="60">
+<label>Phone (10 digits)</label><input name="phone" pattern="[0-9]{10}" placeholder="9876543210">
+<div class="msg" id="m2"></div>
+<button class="full">Create Admin Account</button>
+</form>
+</div>
+</main>
+<script src="js/common.js?v=4"></script>
+<script>
+LMS.profileView('ADMIN');
+$('#newAdminForm').onsubmit = async e => {
+  e.preventDefault();
+  const m2 = $('#m2');
+  const body = Object.fromEntries(new FormData(e.target));
+  try {
+    const a = await LMS.api('/admins', { method: 'POST', body });
+    e.target.reset();
+    m2.className = 'msg ok';
+    m2.textContent = 'New Admin Created! ID: ' + a.id + ' (' + a.email + ')';
+  } catch (err) {
+    m2.className = 'msg err';
+    m2.textContent = err.message;
+  }
+};
+</script>
+</body>
+</html>

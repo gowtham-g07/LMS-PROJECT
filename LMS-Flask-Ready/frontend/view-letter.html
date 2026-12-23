@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>View Letters - Letter Management System</title>
+    <link rel="icon"
+      href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+    <link rel="stylesheet" href="css/style.css?v=5">
+  </head>
+  <body>
+    <div id="nav"></div>
+    <main>
+      <h1>View Letters</h1>
+      <p class="sub">All student letter requests (Urgent pending letters appear
+        first).</p>
+      <div class="box wide">
+        <div class="msg" id="m"></div>
+        <div class="bar"><input id="q"
+            placeholder="Search by student, reg no, department or subject">
+          <select id="st"><option value>All
+              Status</option><option>PENDING</option><option>APPROVED</option><option>REJECTED</option></select></div>
+        <table><thead><tr><th>ID</th><th>Student</th><th>Reg.
+                No</th><th>Department</th><th>Type</th><th>Priority</th><th>Subject</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="rows"><tr><td
+                colspan="10">Loading...</td></tr></tbody></table>
+        <br><a href="admin-dashboard.html"><button>Back</button></a>
+      </div>
+    </main>
+    <script src="js/common.js?v=5"></script>
+    <script>
+const u = LMS.guard('ADMIN');
+let all = [];
+function draw() {
+  const q = $('#q').value.toLowerCase(), s = $('#st').value;
+  const f = all.filter(l => (!s || l.status === s) && (!q || (l.studentName + l.registerNumber + l.department + l.subject + l.letterType + (l.priority || '')).toLowerCase().includes(q)));
+  $('#rows').innerHTML = f.length ? f.map(l =>
+    '<tr' + (l.priority === 'URGENT' && l.status === 'PENDING' ? ' style="background:#FEF2F2"' : '') + '>' +
+    '<td>#' + esc(l.id) + '</td>' +
+    '<td>' + esc(l.studentName) + '</td>' +
+    '<td>' + esc(l.registerNumber) + '</td>' +
+    '<td>' + esc(l.department) + '</td>' +
+    '<td>' + esc(l.letterType) + '</td>' +
+    '<td>' + prioBadge(l.priority) + '</td>' +
+    '<td>' + esc(l.subject) + '</td>' +
+    '<td>' + esc(l.letterDate) + '</td>' +
+    '<td>' + badge(l.status) + '</td>' +
+    '<td><a href="letter-details.html?id=' + encodeURIComponent(l.id) + '"><button class="sm">View</button></a></td></tr>'
+  ).join('') : '<tr><td colspan="10">No letters found.</td></tr>';
+}
+if (u) {
+  $('#q').oninput = $('#st').onchange = draw;
+  LMS.api('/letters').then(d => { all = d; draw(); }).catch(e => msg(e.message));
+}
+</script>
+  </body>
+</html>
